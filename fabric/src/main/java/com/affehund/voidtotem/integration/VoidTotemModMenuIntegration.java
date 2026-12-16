@@ -12,6 +12,6 @@ public class VoidTotemModMenuIntegration implements ModMenuApi {
 
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return parent -> AutoConfig.getConfigScreen(VoidTotemAutoConfig.class, parent).get();
+        return parent -> me.shedaniel.autoconfig.AutoConfigClient.getConfigScreen(VoidTotemAutoConfig.class, parent).get();
     }
 }

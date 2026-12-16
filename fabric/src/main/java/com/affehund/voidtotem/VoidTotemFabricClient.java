@@ -4,7 +4,7 @@ import com.affehund.voidtotem.client.VoidTotemParticle;
 import com.affehund.voidtotem.network.TotemEffectPacket;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 
 public class VoidTotemFabricClient implements ClientModInitializer {
 
@@ -13,6 +13,6 @@ public class VoidTotemFabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(TotemEffectPacket.TYPE,
                 (payload, context) -> context.client().execute(() -> TotemEffectPacket.handle(payload)));
 
-        ParticleFactoryRegistry.getInstance().register(VoidTotemFabric.VOID_TOTEM_PARTICLE, VoidTotemParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(VoidTotemFabric.VOID_TOTEM_PARTICLE, VoidTotemParticle.Provider::new);
     }
 }

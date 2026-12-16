@@ -3,13 +3,11 @@ package com.affehund.voidtotem.mixin;
 import com.affehund.voidtotem.ModConstants;
 import com.affehund.voidtotem.core.ILivingEntityMixin;
 import com.affehund.voidtotem.core.ModUtils;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.dimension.DimensionType;
-import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,7 +38,7 @@ public class LivingEntityMixin implements ILivingEntityMixin {
     }
 
     @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
-    private void voidtotem$causeFallDamage(float fallDistance, float damageMultiplier, DamageSource damageSource, CallbackInfoReturnable<Boolean> cir) {
+    private void voidtotem$causeFallDamage(double fallDistance, float damageMultiplier, DamageSource damageSource, CallbackInfoReturnable<Boolean> cir) {
         var livingEntity = (LivingEntity) (Object) this;
 
         if (((ILivingEntityMixin) livingEntity).voidtotem$isFallDamageImmune()) {
@@ -48,7 +46,7 @@ public class LivingEntityMixin implements ILivingEntityMixin {
                 ((ServerGamePacketListenerImplAccessor) player.connection).setAboveGroundTickCount(0);
             }
             ((ILivingEntityMixin) livingEntity).voidtotem$setFallDamageImmune(false);
-            cir.setReturnValue(null);
+            cir.setReturnValue(false);
         }
     }
 
@@ -61,13 +59,13 @@ public class LivingEntityMixin implements ILivingEntityMixin {
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    public void readCustomDataFromNbt(@NotNull CompoundTag tag, CallbackInfo ci) {
-        this.voidtotem$isFallDamageImmune = tag.getBoolean(ModConstants.IS_FALL_DAMAGE_IMMUNE);
-        this.voidtotem$lastSaveBlockPos = tag.getLong(ModConstants.LAST_SAVE_BLOCK_POS);
+    public void readCustomDataFromNbt(net.minecraft.world.level.storage.ValueInput tag, CallbackInfo ci) {
+        this.voidtotem$isFallDamageImmune = tag.getBooleanOr(ModConstants.IS_FALL_DAMAGE_IMMUNE, false);
+        this.voidtotem$lastSaveBlockPos = tag.getLongOr(ModConstants.LAST_SAVE_BLOCK_POS, 0L);
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    public void writeCustomDataToNbt(@NotNull CompoundTag tag, CallbackInfo ci) {
+    public void writeCustomDataToNbt(net.minecraft.world.level.storage.ValueOutput tag, CallbackInfo ci) {
         tag.putBoolean(ModConstants.IS_FALL_DAMAGE_IMMUNE, this.voidtotem$isFallDamageImmune);
         tag.putLong(ModConstants.LAST_SAVE_BLOCK_POS, this.voidtotem$lastSaveBlockPos);
     }
