@@ -33,9 +33,8 @@
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "fabric-api": "*",
-    "minecraft": "${minecraft_version}",
+    "minecraft": "~26.4",
     "java": ">=${java_version}",
-    "cloth-config": ">=15.0.127"
+    "cloth-config": ">=26.4.173"
   }
 }
-  

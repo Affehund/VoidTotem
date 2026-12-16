@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "voidtotem:totem_of_void_undying"
+        "recipes": ["voidtotem:totem_of_void_undying"]
       },
       "trigger": "minecraft:recipe_unlocked"
     },

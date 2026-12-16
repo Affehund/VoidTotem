@@ -2,14 +2,13 @@ package com.affehund.voidtotem.core;
 
 import com.affehund.voidtotem.mixin.ServerGamePacketListenerImplAccessor;
 import com.affehund.voidtotem.platform.Services;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -34,9 +33,9 @@ public class ModUtils {
     }
 
     public static boolean canProtectFromVoid(LivingEntity entity, DamageSource source) {
-        String currentDim = entity.level().dimension().location().toString();
+        String currentDim = entity.level().dimension().identifier().toString();
         boolean isBlocklisted = Services.PLATFORM.isInvertedBlocklist() != Services.PLATFORM.getBlocklistedDimensions().contains(currentDim);
-        boolean isInVoid = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && entity.getY() < entity.level().getMinBuildHeight();
+        boolean isInVoid = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && entity.getY() < entity.level().getMinY();
         boolean isAwaitingPosition = entity instanceof ServerPlayer player && ((ServerGamePacketListenerImplAccessor) player.connection).getAwaitingPositionFromClient() != null;
 
         return !isBlocklisted && isInVoid && !isAwaitingPosition && hasVoidTotem(entity);
@@ -127,7 +126,7 @@ public class ModUtils {
                 level.playLocalSound(entity.getX(), entity.getY(), entity.getZ(), SoundEvents.TOTEM_USE, entity.getSoundSource(), 1.0F, 1.0F, false);
 
                 if (entity == mc.player) {
-                    mc.gameRenderer.displayItemActivation(itemStack);
+                    mc.player.displayItemActivation(itemStack);
                 }
             }
         }
@@ -164,7 +163,7 @@ public class ModUtils {
 
     private static ItemStack getTotemFromInventory(LivingEntity entity) {
         if (Services.PLATFORM.useTotemFromInventory() && entity instanceof ServerPlayer player) {
-            return player.getInventory().items.stream()
+            return player.getInventory().getNonEquipmentItems().stream()
                     .filter(ModUtils::isVoidTotemItem)
                     .findFirst()
                     .orElse(null);
@@ -195,12 +194,10 @@ public class ModUtils {
     }
 
     private static void teleportToSavePosition(LivingEntity entity) {
-        BlockPos lastPos = getNearLastPos(entity);
-        if (lastPos != null) {
-            entity.teleportTo(lastPos.getX(), lastPos.getY(), lastPos.getZ());
-        } else {
+        // A successful randomTeleport has already moved the entity onto safe ground.
+        if (getNearLastPos(entity) == null) {
             BlockPos currentPos = entity.blockPosition();
-            entity.teleportTo(currentPos.getX(), entity.level().getMaxBuildHeight() + Services.PLATFORM.teleportHeightOffset(), currentPos.getZ());
+            entity.teleportTo(currentPos.getX(), entity.level().getMaxY() + 1 + Services.PLATFORM.teleportHeightOffset(), currentPos.getZ());
             if (entity instanceof ServerPlayer player) {
                 resetAboveGroundTickCount(player);
             }
@@ -215,11 +212,11 @@ public class ModUtils {
             return IntStream.range(0, 16)
                     .mapToObj(i -> {
                         double x = lastPos.getX() + (entity.getRandom().nextDouble() - 0.5) * 16.0;
-                        double y = Mth.clamp(lastPos.getY() + entity.getRandom().nextInt(16) - 8, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);
+                        double y = Math.clamp(lastPos.getY() + entity.getRandom().nextInt(16) - 8, level.getMinY(), level.getMaxY());
                         double z = lastPos.getZ() + (entity.getRandom().nextDouble() - 0.5) * 16.0;
                         return new BlockPos((int) x, (int) y, (int) z);
                     })
-                    .filter(pos -> entity.randomTeleport(pos.getX(), pos.getY(), pos.getZ(), false))
+                    .filter(pos -> entity.randomTeleport(pos.getX(), pos.getY(), pos.getZ(), false, state -> false))
                     .findFirst()
                     .orElse(null);
         }
